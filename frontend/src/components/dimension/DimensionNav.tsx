@@ -112,12 +112,10 @@ function TreeNodeItem({
   node,
   activeOptionId,
   onSelect,
-  rootColor,
 }: {
   node: ReturnType<typeof buildOptionTree>[number]
   activeOptionId: string | null
   onSelect: (optionId: string) => void
-  rootColor?: string
 }) {
   const nodeKey = `option:${node.option.userId}:${node.option.id}`
   const expanded = useSidebarStore(state => !state.collapsed[nodeKey])
@@ -136,7 +134,7 @@ function TreeNodeItem({
       <div className={`${styles.tagNavItem} ${isActive ? styles.tagNavItemActive : ''}`}
         style={{ paddingLeft: `${8 + node.depth * 12}px` }}>
         <button type="button" className={styles.tagNavSelect} aria-pressed={isActive} onClick={() => onSelect(node.option.id)}>
-          <span className={styles.tagNavDot} style={{ background: rootColor ?? node.option.color }} />
+          <span className={styles.tagNavDot} style={{ background: node.option.color }} />
           {node.option.icon && <span>{node.option.icon}</span>}
           <span className={`${styles.tagNavLabel} ${hasActiveDescendant ? styles.tagNavItemParentActive : ''}`}>{node.option.name}</span>
         </button>
@@ -145,8 +143,7 @@ function TreeNodeItem({
           aria-controls={childrenId} onClick={() => toggle(nodeKey)}><Chevron expanded={expanded} /></button>}
       </div>
       {hasChildren && <div id={childrenId} hidden={!expanded}>{node.children.map(child => (
-        <TreeNodeItem key={child.option.id} node={child} activeOptionId={activeOptionId} onSelect={onSelect}
-          rootColor={rootColor ?? node.option.color} />
+        <TreeNodeItem key={child.option.id} node={child} activeOptionId={activeOptionId} onSelect={onSelect} />
       ))}</div>}
     </div>
   )

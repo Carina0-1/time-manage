@@ -54,11 +54,13 @@ export default function StatsPage() {
   useEffect(() => { fetchDimensions() }, [fetchDimensions])
 
   useEffect(() => {
+    let cancelled = false
     const { start, end } = getRangeDates(range, customStart, customEnd)
     setLoading(true)
     statsApi.get(start, end)
-      .then(setStats)
-      .finally(() => setLoading(false))
+      .then((result) => { if (!cancelled) setStats(result) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
   }, [range, customStart, customEnd, revision])
 
   const completionRate = stats

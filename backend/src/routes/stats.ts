@@ -5,6 +5,7 @@ import { db } from '../db/index.js'
 import { tasks, taskDimensionValues, dimensions, dimensionOptions } from '../db/schema.js'
 import { z } from 'zod'
 import type { StatsResult, DimensionStats, DailyDimensionMinutes } from '@time-manage/shared'
+import { UNSET_DIMENSION_VALUE } from '@time-manage/shared'
 import type { AuthEnv } from '../middleware/auth.js'
 
 export const statsRouter = new Hono<AuthEnv>()
@@ -127,8 +128,6 @@ statsRouter.get('/', zValidator('query', StatsQuerySchema), async (c) => {
       .from(taskDimensionValues)
       .where(and(eq(taskDimensionValues.dimensionId, dim.id), inArray(taskDimensionValues.taskId, taskIds)))
 
-    if (dimValueRows.length === 0) continue
-
     const optionIds = [...new Set(dimValueRows.map((r) => r.optionId))]
     const optionRows = await db.select().from(dimensionOptions).where(inArray(dimensionOptions.id, optionIds))
     const optionMap = new Map(optionRows.map((o) => [o.id, o]))
@@ -199,6 +198,29 @@ statsRouter.get('/', zValidator('query', StatsQuerySchema), async (c) => {
           }
         })
       ).sort((a, b) => a.date.localeCompare(b.date) || a.optionName.localeCompare(b.optionName))
+    }
+
+    // 未填写维度的任务仍属于统计范围，不能因没有关联记录而隐藏整组图表。
+    const assignedTaskIds = new Set(dimValueRows.map((row) => row.taskId))
+    const unsetTasks = taskRows.filter((task) => !assignedTaskIds.has(task.id))
+    if (unsetTasks.length > 0) {
+      const unsetMinutes = unsetTasks.reduce((sum, task) => sum + (minutesByTaskId.get(task.id) ?? 0), 0)
+      const color = '#94a3b8'
+      dimensionStats[dim.id].push({
+        dimensionId: dim.id, optionId: UNSET_DIMENSION_VALUE, optionName: '未设置', color,
+        totalMinutes: unsetMinutes, taskCount: unsetTasks.length,
+        percentage: totalMinutes > 0 ? Math.round((unsetMinutes / totalMinutes) * 100) : 0,
+      })
+      dimensionStats[dim.id].sort((a, b) => b.totalMinutes - a.totalMinutes)
+      const unsetDailyMinutes = new Map<string, number>()
+      for (const task of unsetTasks) {
+        const date = taskDateMap.get(task.id)!
+        unsetDailyMinutes.set(date, (unsetDailyMinutes.get(date) ?? 0) + (minutesByTaskId.get(task.id) ?? 0))
+      }
+      dailyDimensionMinutes[dim.id].push(...allDates.map((date) => ({
+        date, dimensionId: dim.id, optionName: '未设置', color, minutes: unsetDailyMinutes.get(date) ?? 0,
+      })))
+      dailyDimensionMinutes[dim.id].sort((a, b) => a.date.localeCompare(b.date) || a.optionName.localeCompare(b.optionName))
     }
   }
 
