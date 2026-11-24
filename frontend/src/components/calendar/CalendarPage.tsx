@@ -432,7 +432,7 @@ function EventContent({
       : null
 
     return (
-      <div className={`${styles.evCard} ${isDone ? styles.evDone : ''}`} style={cardStyle}>
+      <div className={`${styles.evCard} ${!info.event.allDay ? styles.evTimedCard : ''} ${isDone ? styles.evDone : ''}`} style={cardStyle}>
         <div className={styles.evTitle}>
           <button
             className={styles.evChk}
@@ -453,6 +453,11 @@ function EventContent({
                 {option.name}
               </span>
             ))}
+          </div>
+        )}
+        {!info.event.allDay && task.description?.trim() && (
+          <div className={styles.evDescription} title={task.description}>
+            {task.description}
           </div>
         )}
       </div>
