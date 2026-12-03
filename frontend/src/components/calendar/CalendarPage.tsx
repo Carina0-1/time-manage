@@ -277,6 +277,8 @@ export default function CalendarPage() {
           allDayText="全天"
           snapDuration="00:05:00"
           editable={true}
+          // 全天与分时任务互转时也返回默认结束时间，避免保存为零时长。
+          forceEventDuration={true}
           selectable={!taskModalOpen}
           selectMirror={true}
           dayMaxEvents={true}
